@@ -1,0 +1,930 @@
+%=================================================================
+% automaticCHECK — Caisse Automatique Intelligente
+% Présentation orientée Financement & Partenariat
+% Club d'IA IMSP — Université d'Abomey Calavi
+% Superviseur : Sara ADJAHO
+%=================================================================
+
+\documentclass[aspectratio=169,xcolor={dvipsnames,table}]{beamer}
+
+%--- Thème ---
+\usetheme{Madrid}
+\usecolortheme{default}
+
+%--- Langue & Encodage ---
+\usepackage[french]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+%--- Packages ---
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{pgfgantt}
+
+%--- TikZ ---
+\usepackage{tikz}
+\usetikzlibrary{
+  shapes.geometric,
+  arrows.meta,
+  positioning,
+  calc,
+  backgrounds,
+  fit,
+  decorations.pathreplacing
+}
+
+%--- Graphiques ---
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+%--- Icônes FontAwesome 5 ---
+\usepackage{fontawesome5}
+
+%--- Tableaux ---
+\usepackage{array}
+\usepackage{colortbl}
+
+\usepackage{tikz}
+\usepackage{graphicx}
+\usepackage{eso-pic} % important pour overlay propre
+
+%=================================================================
+% PALETTE ÉLÉGANTE — MARINE & OR
+%=================================================================
+\definecolor{cNavy}{RGB}{12,40,75}
+\definecolor{cGold}{RGB}{195,155,40}
+\definecolor{cBlue}{RGB}{30,100,180}
+\definecolor{cGreen}{RGB}{0,145,70}
+\definecolor{cOrange}{RGB}{215,80,0}
+\definecolor{cPurple}{RGB}{110,0,160}
+\definecolor{cSlate}{RGB}{90,108,132}
+\definecolor{cLightBlue}{RGB}{225,238,255}
+\definecolor{cLightGreen}{RGB}{215,250,230}
+\definecolor{cLightOrange}{RGB}{255,232,215}
+\definecolor{cDarkBlue}{RGB}{0,50,100}
+
+%=================================================================
+% PERSONNALISATION DU THÈME MADRID
+%=================================================================
+
+% Couleurs principales
+\setbeamercolor{palette primary}{bg=cBlue, fg=white}
+\setbeamercolor{palette secondary}{bg=cDarkBlue, fg=white}
+\setbeamercolor{palette tertiary}{bg=cBlue!80, fg=white}
+\setbeamercolor{palette quaternary}{bg=cDarkBlue, fg=white}
+
+\setbeamercolor{structure}{fg=cBlue}
+\setbeamercolor{frametitle}{bg=cBlue, fg=white}
+\setbeamercolor{title}{bg=cDarkBlue, fg=white}
+\setbeamercolor{subtitle}{fg=white}
+
+% Blocs
+\setbeamercolor{block title}{bg=cBlue!85, fg=white}
+\setbeamercolor{block body}{bg=cLightBlue!60}
+\setbeamercolor{block title alerted}{bg=cOrange!85, fg=white}
+\setbeamercolor{block body alerted}{bg=cLightOrange!60}
+\setbeamercolor{block title example}{bg=cGreen!75, fg=white}
+\setbeamercolor{block body example}{bg=cLightGreen!60}
+
+% Pied de page Madrid
+\setbeamercolor{author in head/foot}{bg=cDarkBlue, fg=white}
+\setbeamercolor{title in head/foot}{bg=cBlue!70, fg=white}
+\setbeamercolor{date in head/foot}{bg=cBlue, fg=white}
+\setbeamercolor{page number in head/foot}{bg=cDarkBlue, fg=white}
+
+% Items
+\setbeamertemplate{itemize item}{\color{cBlue}\rule[0.35ex]{0.6ex}{0.6ex}}
+\setbeamertemplate{itemize subitem}{\color{cGreen}\rule[0.35ex]{0.5ex}{0.5ex}}
+\setbeamertemplate{enumerate item}{\color{white}\colorbox{cBlue}{\tiny\bfseries\theenumi}}
+
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{navigation symbols}{}
+
+%=================================================================
+% SLIDE DE TRANSITION — début de chaque section
+%=================================================================
+\AtBeginSection[]{%
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+      % Fond marine
+      \fill[cDarkBlue]
+        (current page.south west) rectangle (current page.north east);
+      % Bande dorée haut
+      \fill[cGold]
+        (current page.north west) rectangle
+        ([yshift=-0.2cm]current page.north east);
+      % Bande dorée bas
+      \fill[cGold]
+        (current page.south west) rectangle
+        ([yshift=0.2cm]current page.south east);
+      % Badge numéro de section
+      \node[circle, fill=cGold, text=white,
+            font=\Large\bfseries, minimum size=1.3cm, inner sep=0pt]
+        at ([yshift=1.6cm]current page.center) {\thesection};
+      % Titre de la section
+      \node[text=white, font=\LARGE\bfseries,
+            align=center, text width=13cm]
+        at (current page.center) {\insertsectionhead};
+      % Ligne dorée fine
+      \draw[cGold, line width=0.8pt, opacity=0.6]
+        ([yshift=-1.1cm]current page.center) ++(-5cm,0) -- ++(10cm,0);
+      % Sous-titre
+      \node[text=cGold!80, font=\small, align=center]
+        at ([yshift=-1.6cm]current page.center)
+        {automaticCHECK~·~Club d'IA IMSP};
+    \end{tikzpicture}
+  \end{frame}%
+}
+
+%=================================================================
+% MÉTADONNÉES
+%=================================================================
+\title{automaticCHECK}
+\subtitle{La caisse intelligente qui voit, reconnaît et encaisse}
+\author{Club d'IA~~|~~IMSP \\ Présenté par : \textbf{Sara ADJAHO}}
+\institute{Institut de Mathématiques et de Sciences Physiques\\
+           Université d'Abomey Calavi --- Bénin}
+\date{Avril 2026}
+
+%=================================================================
+\begin{document}
+%=================================================================
+
+%--- Diapositive titre ---
+\begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+        % Logo gauche
+        \node[anchor=north west, inner sep=8pt]
+            at (current page.north west)
+            {\includegraphics[height=1.2cm]{logo1.png}};
+        % Logo droite
+        \node[anchor=north east, inner sep=8pt]
+            at (current page.north east)
+            {\includegraphics[height=1.2cm]{logo2.png}};
+        % Texte institution centré entre les logos
+        \node[anchor=north, inner sep=6pt,
+              text=cNavy, font=\scriptsize\bfseries, align=center]
+            at ([yshift=-2pt]current page.north)
+            {Institut de Math\'ematiques et de Sciences Physiques\\
+             Universit\'e d'Abomey Calavi~---~B\'enin};
+    \end{tikzpicture}
+    \titlepage
+\end{frame}
+
+%--- Sommaire visuel — 9 cartes en grille 3 × 3 ---
+\begin{frame}{Plan de la présentation}
+\vspace{0.05cm}
+\centering
+\begin{tikzpicture}[
+  card/.style={
+    rectangle, rounded corners=5pt,
+    draw=cNavy!18, fill=cNavy!4,
+    minimum width=3.75cm, minimum height=1.3cm,
+    align=center, font=\small\color{cNavy}
+  },
+  badge/.style={
+    circle, fill=cGold, text=white,
+    font=\tiny\bfseries, minimum size=0.45cm, inner sep=0pt
+  }
+]
+  % Rangée 1
+  \node[card] (c1) at (0,    0)    {\textcolor{cOrange}{\faExclamationTriangle}\\[2pt]\textbf{Problème \& Contexte}};
+  \node[card] (c2) at (4.2,  0)    {\textcolor{cBlue}{\faLightbulb}\\[2pt]\textbf{Notre Solution}};
+  \node[card] (c3) at (8.4,  0)    {\textcolor{cGreen}{\faDesktop}\\[2pt]\textbf{Aper\c{c}u du prototype}};
+  % Rangée 2
+  \node[card] (c4) at (0,   -1.95) {\textcolor{cGold}{\faTrophy}\\[2pt]\textbf{Valeur Ajoutée}};
+  \node[card] (c5) at (4.2, -1.95) {\textcolor{cNavy}{\faUsers}\\[2pt]\textbf{Public Cible}};
+  \node[card] (c6) at (8.4, -1.95) {\textcolor{cGreen}{\faChartLine}\\[2pt]\textbf{Modèle Économique}};
+  % Rangée 3
+  \node[card] (c7) at (0,   -3.9)  {\textcolor{cBlue}{\faMedal}\\[2pt]\textbf{Avantages Compétitifs}};
+  \node[card] (c8) at (4.2, -3.9)  {\textcolor{cOrange}{\faHandshake}\\[2pt]\textbf{Besoin de Financement}};
+  \node[card] (c9) at (8.4, -3.9)  {\textcolor{cNavy}{\faRocket}\\[2pt]\textbf{Vision \& Perspectives}};
+  % Badges numérotés
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c1) {1};
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c2) {2};
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c3) {3};
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c4) {4};
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c5) {5};
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c6) {6};
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c7) {7};
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c8) {8};
+  \node[badge] at ([xshift=-1.53cm,yshift=0.50cm]c9) {9};
+\end{tikzpicture}
+\end{frame}
+
+%=================================================================
+\section{Problème \& Contexte}
+%=================================================================
+
+\begin{frame}{Le commerce de détail face à ses défis}
+    \begin{columns}[c]
+        \begin{column}{0.52\textwidth}
+            \begin{itemize}
+                \item \textbf{68\,\%} des consommateurs \alert{abandonnent leur achat}
+                      face à une attente $>$\,5\,min$^{\,1}$
+                \item \textbf{73\,\%} des clients mécontents de l'attente
+                      \alert{ne reviennent jamais}$^{\,1}$
+                \item Les erreurs de saisie manuelle représentent \alert{1 à 2\,\%}
+                      des pertes annuelles$^{\,2}$
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{tikzpicture}
+                \begin{axis}[
+                    ybar,
+                    bar width=0.65cm,
+                    symbolic x coords={Attente,Erreurs,Charges RH},
+                    xtick=data,
+                    ymin=0, ymax=80,
+                    ylabel={\footnotesize Impact (\%)},
+                    title={\small Principaux défis du commerce},
+                    title style={font=\small\bfseries, color=cBlue},
+                    xticklabel style={font=\small},
+                    yticklabel style={font=\tiny},
+                    nodes near coords,
+                    nodes near coords style={font=\footnotesize\bfseries},
+                    width=6.2cm, height=5cm,
+                    enlarge x limits=0.3,
+                    grid=major,
+                    grid style={white, line width=0.5pt},
+                    axis background/.style={fill=cLightBlue!50},
+                ]
+                \addplot[fill=cBlue!70, draw=cBlue!90]
+                    coordinates{(Attente,68) (Erreurs,45)};
+                \end{axis}
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+    \vfill
+    \begin{tikzpicture}
+        \node[rectangle, fill=gray!8, draw=gray!25,
+              text width=14.5cm, align=left,
+              font=\tiny\color{gray!70}, inner sep=5pt, rounded corners=3pt] {
+            $^{1}$~F\'ed\'eration du Commerce et de la Distribution (FCD) ---
+            \textit{Z\'ero file d'attente : le secret des commerces qui cartonnent}, 2025.
+            \href{https://noelse.com/professionnels/zero-file-dattente-le-secret-des-commerces-qui-cartonnent/}%
+                 {\textcolor{cBlue!70}{\tiny[lien]}}
+            \quad
+            $^{2}$~Sondage OpinionWay pour La Retail Tech.
+        };
+    \end{tikzpicture}
+\end{frame}
+
+
+%------------------------------------------------------------------
+
+\begin{frame}{Deux problèmes, une conséquence}
+\centering
+\begin{tikzpicture}[
+    pbox/.style={
+        rectangle, rounded corners=8pt,
+        minimum width=3.8cm, minimum height=2.2cm,
+        align=center, font=\small, inner sep=8pt
+    },
+    narr/.style={-Stealth, thick, gray!70, line width=1.5pt}
+]
+    \node[pbox, draw=red!60, fill=red!8] (p1) at (-3.2, 0) {
+        \textcolor{red!80}{\Large\faHourglass}\\[4pt]
+        \textbf{Temps perdu}\\[2pt]
+        \footnotesize Files interminables,\\ clients mécontents
+    };
+    \node[pbox, draw=cOrange!80, fill=cLightOrange!70] (p2) at (3.2, 0) {
+        \textcolor{cOrange}{\Large\faExclamationCircle}\\[4pt]
+        \textbf{Erreurs humaines}\\[2pt]
+        \footnotesize Mauvaise saisie,\\ pertes financières
+    };
+    \node[rectangle, rounded corners=6pt,
+        minimum width=10cm, minimum height=1.4cm,
+        align=center, font=\small\bfseries, inner sep=10pt,
+        draw=gray!60, fill=gray!10] (res) at (0, -2.9) {
+        \textcolor{gray!70}{\faArrowDown}\quad
+        Perte de clients $\cdot$ baisse de rentabilité $\cdot$ image dégradée
+    };
+    \draw[narr] (p1.south) .. controls +(0,-0.5) and +(-1.5,0.3) .. (res.west);
+    \draw[narr] (p2.south) .. controls +(0,-0.5) and +(1.5,0.3) .. (res.east);
+\end{tikzpicture}
+\end{frame}
+
+
+%=================================================================
+\section{Notre Solution}
+%=================================================================
+
+\begin{frame}{automaticCHECK - La réponse intelligente}
+    \begin{block}{Notre proposition}
+        Un système autonome qui \alert{identifie les produits par caméra},
+        calcule le total et génère la facture - \textbf{en moins de 30 secondes},
+        sans caissier, sans code-barre.
+    \end{block}
+    \vspace{0.4cm}
+    \begin{columns}[c]
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item \textbf{Détection automatique} des produits par IA (YOLO)
+                \item \textbf{Reconnaissance par similarité visuelle} sans code-barre
+                \item \textbf{Association instantanée} des prix dans la base de données
+                \item \textbf{Interface claire} pour le client et le gérant
+                \item \textbf{Facture PDF} générée automatiquement
+                \item \textbf{Stock mis à jour en temps réel} 
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.47\textwidth}
+            \begin{tikzpicture}[
+                inode/.style={
+                    circle, draw=cBlue!60, fill=cLightBlue,
+                    minimum size=1.2cm, font=\normalsize
+                },
+                gnode/.style={
+                    circle, draw=cGreen!70, fill=cLightGreen,
+                    minimum size=1.2cm, font=\normalsize
+                },
+                arr/.style={-Stealth, thick, cBlue!60}
+            ]
+                \node[inode] (cam) at (0,0) {\faCamera};
+                \node[font=\tiny, below=0.05cm of cam] {Caméra};
+
+                \node[inode] (ai) at (2.4,0) {\faBrain};
+                \node[font=\tiny, below=0.05cm of ai] {IA};
+
+                \node[inode] (db) at (4.8,0) {\faDatabase};
+                \node[font=\tiny, below=0.05cm of db] {Base de données};
+
+                \node[gnode] (ok) at (2.4,-2) {\faFileInvoiceDollar};
+                \node[font=\tiny, below=0.05cm of ok, text=cGreen] {\textbf{Facture générée}};
+
+                \draw[arr] (cam) -- (ai);
+                \draw[arr] (ai) -- (db);
+                \draw[-Stealth, thick, cGreen!80] (ai.south) -- (ok.north);
+                \draw[-Stealth, thick, cGreen!60, dashed] (db.south) -- (ok.east);
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+%------------------------------------------------------------------
+
+\begin{frame}{Comment ça fonctionne - 5 étapes simples}
+\centering
+\begin{tikzpicture}[
+    sbox/.style={
+        rectangle, rounded corners=6pt,
+        draw=cBlue!60, fill=cLightBlue,
+        text width=2.25cm, align=center,
+        minimum height=2.1cm, font=\footnotesize
+    },
+    sboxG/.style={
+        rectangle, rounded corners=6pt,
+        draw=cGreen!70, fill=cLightGreen,
+        text width=2.25cm, align=center,
+        minimum height=2.1cm, font=\footnotesize
+    },
+    arr/.style={-Stealth, very thick, cBlue!70},
+    num/.style={
+        circle, fill=cBlue, text=white,
+        font=\footnotesize\bfseries, minimum size=0.5cm, inner sep=0pt
+    },
+    numG/.style={
+        circle, fill=cGreen, text=white,
+        font=\footnotesize\bfseries, minimum size=0.5cm, inner sep=0pt
+    }
+]
+    \node[sbox] (s1) at (0,0) {
+        \Large\textcolor{cBlue}{\faCamera}\\[4pt]
+        D\'ep\^ot dans le panier num\'erique
+    };
+    \node[sbox] (s2) at (3,0) {
+        \Large\textcolor{cBlue}{\faBrain}\\[4pt]
+        Détection par l'IA
+    };
+    \node[sbox] (s3) at (6,0) {
+        \Large\textcolor{cBlue}{\faSearch}\\[4pt]
+        Consultation des prix
+    };
+    \node[sbox] (s4) at (9,0) {
+        \Large\textcolor{cBlue}{\faCalculator}\\[4pt]
+        Calcul automatique du total
+    };
+    \node[sboxG] (s5) at (12,0) {
+        \Large\textcolor{cGreen}{\faFileInvoiceDollar}\\[4pt]
+        Facture g\'en\'er\'ee pour le client
+    };
+
+    \draw[arr] (s1.east) -- (s2.west);
+    \draw[arr] (s2.east) -- (s3.west);
+    \draw[arr] (s3.east) -- (s4.west);
+    \draw[arr] (s4.east) -- (s5.west);
+
+    \node[num] at ([yshift=1.25cm]s1) {1};
+    \node[num] at ([yshift=1.25cm]s2) {2};
+    \node[num] at ([yshift=1.25cm]s3) {3};
+    \node[num] at ([yshift=1.25cm]s4) {4};
+    \node[numG] at ([yshift=1.25cm]s5) {5};
+\end{tikzpicture}
+
+\vspace{0.4cm}
+\end{frame}
+
+
+%=================================================================
+\section{Aper\c{c}u du prototype}
+%=================================================================
+
+\begin{frame}{Aper\c{c}u du prototype --- Interface r\'eelle}
+    \begin{columns}[c]
+        \begin{column}{0.5\textwidth}
+            \centering
+            \textbf{\textcolor{cBlue}{Tableau de bord}}\\[6pt]
+            \includegraphics[width=\linewidth, keepaspectratio]{screen_accueil.png}\\[4pt]
+            \footnotesize Accueil~: statut système, statistiques, accès caisse \& admin
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \textbf{\textcolor{cGreen}{Mode Caisse}}\\[6pt]
+            \includegraphics[width=\linewidth, keepaspectratio]{screen_caisse.png}\\[4pt]
+            \footnotesize D\'etection en temps r\'eel~: flux cam\'era + panier + facture instantan\'ee
+        \end{column}
+    \end{columns}
+
+    \vspace{0.3cm}
+    \begin{tikzpicture}
+        \node[rectangle, rounded corners=6pt,
+              draw=cGreen!60, fill=cLightGreen!70,
+              text width=13cm, align=center,
+              font=\small\bfseries, inner sep=8pt] {
+            \textcolor{cGreen}{\faCheckCircle}\quad
+            Le prototype est \textbf{fonctionnel et en cours de test}
+        };
+    \end{tikzpicture}
+\end{frame}
+
+%=================================================================
+\section{Valeur Ajoutée \& Impact}
+%=================================================================
+
+\begin{frame}{Une triple valeur ajoutée}
+    \begin{columns}[T]
+        \begin{column}{0.32\textwidth}
+            \begin{block}{\protect\faRocket\quad Rapidité}
+                \begin{itemize}
+                    \item Détection instantanée ($<$1\,s)
+                    \item \textbf{10$\times$ plus rapide} qu'en caisse classique
+                    \item Zéro file d'attente
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \begin{alertblock}{\protect\faShield\quad Fiabilité}
+                \begin{itemize}
+                    \item Précision $\geq$ \textbf{95\,\%}
+                    \item Aucune erreur de saisie
+                    \item Traçabilité totale
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \begin{exampleblock}{\protect\faThumbsUp\quad Expérience}
+                \begin{itemize}
+                    \item Caisse \textbf{sans contact}
+                    \item Facture numérique immédiate
+                    \item Satisfaction client $\uparrow$
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.5cm}
+    \centering
+    \begin{tikzpicture}
+        \node[rectangle, rounded corners=6pt,
+              draw=cOrange!70, fill=cLightOrange!80,
+              text width=13cm, align=center,
+              font=\small, inner sep=10pt] {
+            \textcolor{cOrange}{\faLightbulb}\quad
+            \textbf{Disponible 24\,h/24 et 7\,j/7} -
+            sans congés, sans grève, sans absentéisme
+        };
+    \end{tikzpicture}
+\end{frame}
+
+%=================================================================
+\section{Public Cible}
+%=================================================================
+
+\begin{frame}{À qui s'adresse cette solution ?}
+    \begin{columns}[c]
+        \begin{column}{0.5\textwidth}
+            \textbf{Secteurs prioritaires}
+            \vspace{0.3cm}
+            \begin{itemize}
+                \item \faShoppingCart\quad \textbf{Supermarchés et épiceries}
+                \item \faStore\quad \textbf{Boutiques et kiosques}
+                \item \faBuilding\quad \textbf{Commerces de proximité}
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.47\textwidth}
+            \begin{tikzpicture}
+                \begin{axis}[
+                    xbar,
+                    bar width=0.6cm,
+                    symbolic y coords={
+                        Commerces,
+                        Boutiques,
+                        Supermarch{\'e}s
+                    },
+                    ytick=data,
+                    xmin=0, xmax=100,
+                    xlabel={\footnotesize Potentiel d'adoption (\%)},
+                    xticklabel style={font=\tiny},
+                    yticklabel style={font=\footnotesize},
+                    title={\small Potentiel par secteur},
+                    title style={font=\small\bfseries, color=cBlue},
+                    nodes near coords,
+                    nodes near coords style={font=\tiny},
+                    width=7cm, height=4.5cm,
+                    enlarge y limits=0.2,
+                    axis background/.style={fill=cLightGreen!40},
+                    grid=major,
+                    grid style={white},
+                ]
+                \addplot[fill=cGreen!65, draw=cGreen!80]
+                    coordinates{
+                        (70,Commerces)
+                        (80,Boutiques)
+                        (95,Supermarch{\'e}s)
+                    };
+                \end{axis}
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+%=================================================================
+\section{Modèle Économique}
+%=================================================================
+
+\begin{frame}{Mod\`ele \'economique --- Le mod\`ele par abonnement}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \begin{block}{\protect\faTag\quad Mod\`ele par abonnement}
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{Abonnement mensuel}
+                          --- flexibilit\'e maximale
+                    \item \textbf{Abonnement annuel}
+                          --- tarif pr\'ef\'erentiel (2 mois offerts)
+                \end{itemize}
+                \vspace{0.04cm}
+                {\scriptsize\textbf{Inclus :}
+                \begin{itemize}
+                    \item \protect\faStore\quad Espace de gestion du commerce
+                    \item \protect\faChartBar\quad Suivi des ventes en temps r\'eel
+                    \item \protect\faHeadset\quad Support technique prioritaire
+                \end{itemize}}
+            \end{block}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{alertblock}{\protect\faSearch\quad Tarification \`a d\'efinir}
+                \small
+                \textbf{Aucune \'etude de march\'e n'a encore \'et\'e men\'ee.}
+                \vspace{4pt}\\
+                Les tarifs seront fix\'es apr\`es :
+                \begin{itemize}
+                    \item Analyse de la concurrence locale
+                    \item Sondage aupr\`es des cibles
+                    \item \'Evaluation du pouvoir d'achat
+                \end{itemize}
+            \end{alertblock}
+           
+        \end{column}
+    \end{columns}
+     \vspace{0.4cm}
+            \begin{tikzpicture}
+                \node[rectangle, rounded corners=6pt,
+                      draw=cGold, fill=cGold!15,
+                      text width=14cm, align=center,
+                      font=\small\bfseries, inner sep=10pt] {
+                    \textcolor{cOrange}{\faCoins}\quad
+                    Une partie du financement sera\\
+                    allou\'ee \`a l'\'etude de march\'e
+                };
+            \end{tikzpicture}
+\end{frame}
+
+%------------------------------------------------------------------
+
+\begin{frame}{Mod\`ele \'economique --- Cibles de croissance}
+\centering
+\vspace{0.1cm}
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar, bar width=1.2cm,
+            symbolic x coords={An 1, An 2, An 3},
+            xtick=data, ymin=0, ymax=75,
+            ylabel={Nombre d'abonn\'es},
+            ylabel style={font=\small},
+            xticklabel style={font=\normalsize\bfseries},
+            yticklabel style={font=\small},
+            title={\large Objectifs d'abonn\'es par ann\'ee},
+            title style={font=\normalsize\bfseries, color=cBlue},
+            nodes near coords,
+            nodes near coords style={font=\normalsize\bfseries},
+            width=11cm, height=5.5cm,
+            enlarge x limits=0.25,
+            axis background/.style={fill=cLightBlue!40},
+            grid=major, grid style={white},
+        ]
+        \addplot[fill=cBlue!65, draw=cBlue!85]
+            coordinates{(An 1, 5) (An 2, 20) (An 3, 60)};
+        \end{axis}
+    \end{tikzpicture}
+    \vspace{0.2cm}
+    \begin{tikzpicture}
+        \node[rectangle, rounded corners=5pt,
+              draw=cGold, fill=cGold!15,
+              text width=13cm, align=center,
+              font=\small, inner sep=8pt] {
+            \textcolor{cOrange}{\faInfoCircle}\quad
+            Les revenus seront estim\'es une fois les tarifs fix\'es apr\`es l'\'etude de march\'e
+        };
+    \end{tikzpicture}
+\end{frame}
+
+
+%=================================================================
+\section{Avantages Compétitifs}
+%=================================================================
+
+\begin{frame}{Pourquoi nous ? Avantages clés}
+    \small
+    \begin{tabular}{l p{3.4cm} p{4.2cm}}
+        \toprule
+        \textbf{Critère} &
+        \textbf{Caisse classique} &
+        \textbf{\textcolor{cBlue}{automaticCHECK}} \\
+        \midrule
+        Vitesse &
+        3--7 minutes &
+        \textcolor{cGreen}{\bfseries $<$\,30 secondes} \\[3pt]
+        Erreurs &
+        Fréquentes &
+        \textcolor{cGreen}{\bfseries Quasi nulles} \\[3pt]
+        Personnel requis &
+        1--2 caissiers / terminal &
+        \textcolor{cGreen}{\bfseries 0 caissier} \\[3pt]
+        Disponibilité &
+        Horaires limités &
+        \textcolor{cGreen}{\bfseries 24\,h/24, 7\,j/7} \\[3pt]
+        Code-barres &
+        Obligatoire &
+        \textcolor{cGreen}{\bfseries Inutile} \\[3pt]
+        Adaptation locale &
+        Standard mondial &
+        \textcolor{cGreen}{\bfseries Conçu pour l'Afrique} \\[3pt]
+        Évolutivité &
+        Limitée &
+        \textcolor{cGreen}{\bfseries Nouveaux produits en 1\,clic} \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{0.25cm}
+    \begin{alertblock}{}
+        \centering\small
+        \textbf{Une solution locale, développée par des Africains,
+        pour les besoins africains}
+    \end{alertblock}
+\end{frame}
+
+%=================================================================
+\section{Besoin de Financement}
+%=================================================================
+
+\begin{frame}{Ce dont nous avons besoin --- \'Equipements \& \'Equipe}
+    \begin{columns}[c]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{\protect\faLaptop\quad \'Equipements}
+                \begin{itemize}
+                    \item Cam\'eras HD et ordinateurs d\'edi\'es
+                    \item Serveurs pour h\'eberger le syst\`eme
+                    \item Terminaux de caisse connect\'es
+                \end{itemize}
+            \end{block}
+            \vspace{0.4cm}
+            \begin{block}{\protect\faUsers\quad \'Equipe}
+                \begin{itemize}
+                    \item Ing\'enieurs IA et d\'eveloppeurs
+                    \item Techniciens de d\'eploiement
+                    \item Charg\'e de communication
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{tikzpicture}
+                \begin{axis}[
+                    xbar,
+                    bar width=0.42cm,
+                    symbolic y coords={
+                        Communication,
+                        March{\'e},
+                        Infra mat{\'e}rielle,
+                        D{\'e}ploiement,
+                        {\'E}quipe,
+                        {R\&D}
+                    },
+                    ytick=data,
+                    xmin=0, xmax=30,
+                    xlabel={\footnotesize Allocation (\%)},
+                    xticklabel style={font=\tiny},
+                    yticklabel style={font=\footnotesize},
+                    title={\small R\'epartition des fonds},
+                    title style={font=\small\bfseries, color=cBlue},
+                    nodes near coords,
+                    nodes near coords style={font=\tiny},
+                    width=7cm, height=5.8cm,
+                    enlarge y limits=0.10,
+                    axis background/.style={fill=cLightBlue!60},
+                    grid=major, grid style={white},
+                ]
+                \addplot[fill=cOrange!70, draw=cOrange!80]
+                    coordinates{
+                        (10,Communication)
+                        (15,March{\'e})
+                        (15,Infra mat{\'e}rielle)
+                        (15,D{\'e}ploiement)
+                        (20,{\'E}quipe)
+                        (25,{R\&D})
+                    };
+                \end{axis}
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+%------------------------------------------------------------------
+
+\begin{frame}{Ce dont nous avons besoin --- \'Etude de march\'e \& Budget}
+\vspace{0.3cm}
+    \begin{alertblock}{\protect\faSearch\quad Pourquoi une \'etude de march\'e ?}
+        \normalsize
+        \begin{columns}[c]
+            \begin{column}{0.55\textwidth}
+                Aucune \'etude de march\'e n'a encore \'et\'e men\'ee.\\[4pt]
+                Elle est indispensable pour :
+                \begin{itemize}
+                    \item D\'eterminer les \textbf{tarifs d'abonnement} adapt\'es
+                    \item Valider la \textbf{demande r\'eelle} sur le terrain
+                    \item Identifier les \textbf{premiers clients} potentiels
+                    \item Adapter la solution aux \textbf{besoins locaux}
+                \end{itemize}
+            \end{column}
+            \begin{column}{0.4\textwidth}
+                \centering
+                {\Huge\textcolor{cOrange}{\faSearch}}\\[10pt]
+                {\large\bfseries\textcolor{cOrange}{15\,\% du budget}\\allou\'es\'e \`a cette phase}
+            \end{column}
+        \end{columns}
+    \end{alertblock}
+
+    \vspace{0.5cm}
+    \centering
+\end{frame}
+
+
+%=================================================================
+\section{Vision \& Perspectives}
+%=================================================================
+
+\begin{frame}{Feuille de route - 9 mois}
+\begin{ganttchart}[
+    hgrid,
+    vgrid={dotted},
+    bar/.append style={fill=cBlue!50, rounded corners=2pt},
+    bar label font=\footnotesize,
+    title label font=\small,
+    title/.append style={fill=cBlue!15, draw=cBlue!40},
+    title height=1,
+    y unit title=0.52cm,
+    y unit chart=0.65cm,
+    x unit=1.05cm,
+    bar height=0.55,
+    today rule/.style={draw=cOrange!90, ultra thick, dashed},
+]{1}{9}
+    \gantttitle{Feuille de route - automaticCHECK (9 mois)}{9}\\
+    \gantttitlelist{1,...,9}{1}\\
+
+    \ganttbar[bar/.append style={fill=cBlue!65}]
+             {Entra\^in. continu IA (en cours)}{1}{3}\\
+    \ganttbar[bar/.append style={fill=cGreen!55}]
+             {Développement logiciel}{2}{5}\\
+    \ganttbar[bar/.append style={fill=cOrange!60}]
+             {Pilote~: 2 sites}{4}{7}\\
+    \ganttbar[bar/.append style={fill=cPurple!40}]
+             {Évaluation \& retours}{6}{8}\\
+    \ganttbar[bar/.append style={fill=cBlue!50}]
+             {Déploiement commercial}{8}{9}
+\end{ganttchart}
+
+\vspace{0.25cm}
+\begin{block}{}
+    \centering\small
+    \textcolor{cOrange}{\faStar}\quad
+    \textbf{Jalons clés~:}
+    Prototype\,v1 (M4) \textbullet{}
+    Lancement pilote (M5) \textbullet{}
+    Commercialisation (M8)
+\end{block}
+\end{frame}
+
+%------------------------------------------------------------------
+
+\begin{frame}{Vision 2028 - L'automatisation pour tous}
+\centering
+\begin{tikzpicture}[
+    yr/.style={
+        rectangle, rounded corners=8pt,
+        minimum width=3cm, minimum height=0.95cm,
+        font=\small\bfseries, align=center, inner sep=6pt
+    },
+    arr/.style={-Stealth, ultra thick, cBlue!60}
+]
+    % Années
+    \node[yr, draw=cBlue!80, fill=cBlue!20] (y1) at (0, 0) {2026};
+    \node[yr, draw=cGreen!80, fill=cGreen!20] (y2) at (0,-1.9) {2027};
+    \node[yr, draw=cOrange!80, fill=cLightOrange!80] (y3) at (0,-3.8) {2028+};
+
+    % Détails à droite
+    \node[font=\tiny, right=0.2cm of y1, text width=4.5cm, align=left]
+        {5 abonn\'es pilotes — B\'enin};
+    \node[font=\tiny, right=0.2cm of y2, text width=4.5cm, align=left]
+        {20 abonn\'es — Afrique de l'Ouest};
+    \node[font=\tiny, right=0.2cm of y3, text width=4.5cm, align=left]
+        {60+ abonn\'es — Solution SaaS};
+
+    % Flèches
+    \draw[arr] (y1.south) -- (y2.north);
+    \draw[arr] (y2.south) -- (y3.north);
+\end{tikzpicture}
+\end{frame}
+
+%=================================================================
+% APPEL À L'ACTION
+%=================================================================
+
+\begin{frame}{Rejoignez l'aventure}
+    \centering
+    \vspace{0.3cm}
+
+    {\large\bfseries\textcolor{cBlue}{Ensemble, bâtissons la caisse de demain}}
+
+    \vspace{0.5cm}
+    \begin{columns}[c]
+        \begin{column}{0.32\textwidth}
+            \begin{block}{\protect\faHandshake\quad Partenariat}
+                \centering
+                \vspace{4pt}
+                {\textcolor{cBlue}{\huge\faHandshake}}\\[8pt]
+                \footnotesize
+                Rejoignez notre réseau de partenaires et de distributeurs
+                \vspace{4pt}
+            \end{block}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \begin{alertblock}{\protect\faCoins\quad Investissement}
+                \centering
+                \vspace{4pt}
+                {\textcolor{cOrange!80}{\huge\faCoins}}\\[8pt]
+                \footnotesize
+                Participez au financement et profitez de la croissance
+                \vspace{4pt}
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \begin{exampleblock}{\protect\faSeedling\quad Site Pilote}
+                \centering
+                \vspace{4pt}
+                {\textcolor{cGreen}{\huge\faSeedling}}\\[8pt]
+                \footnotesize
+                Testez gratuitement dans votre commerce pendant 3 mois
+                \vspace{4pt}
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+%------------------------------------------------------------------
+
+\begin{frame}
+    \Huge{\centerline{\textbf{Merci pour votre attention !}}}
+    \vspace{0.8cm}
+    \Large{\centerline{\textit{\textcolor{cBlue}{Des questions ?}}}}
+    \vspace{0.6cm}
+    \normalsize{\centerline{
+        \textcolor{gray}{Club d'IA IMSP ---
+        Université d'Abomey Calavi, Bénin}
+    }}
+\end{frame}
+
+%=================================================================
+\end{document}
