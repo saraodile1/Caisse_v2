@@ -1,0 +1,76 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+pip-wheel-metadata/
+
+# ── Variables d'environnement ─────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Uploads / fichiers générés par l'app ─────────────────────────────────────
+backend/uploads/
+
+# ── Modèles ML / poids ────────────────────────────────────────────────────────
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.h5
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+backend/logs/
+
+# ── Node / Frontend ───────────────────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+.pnp
+.pnp.js
+
+# ── Fichiers de test temporaires ──────────────────────────────────────────────
+test_ws.py
+
+# ── IDE / Éditeurs ────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# ── Docker volumes locaux ─────────────────────────────────────────────────────
+postgres_data/
+pgdata/
+
+# ── Coverage / tests ──────────────────────────────────────────────────────────
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+
+# ── Fichiers de build LaTeX ───────────────────────────────────────────────────
+*.aux
+*.log
+*.toc
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk

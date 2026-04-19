@@ -10,7 +10,7 @@ from app.config import settings
 from app.database import async_session
 from app.utils.security import hash_password
 from app.models.user import AdminUser
-from app.api import auth, products, detection, invoices
+from app.api import auth, products, detection, invoices, stock
 
 from sqlalchemy import select, text
 
@@ -61,7 +61,12 @@ async def lifespan(app: FastAPI):
     # Initialize AI service
     from app.services.ai_service import ai_service
     ai_service.initialize()
-    logger.info("✅ AI Service initialized (YOLO + ResNet18)")
+    logger.info("✅ AI Service initialized (EfficientNet-B4, embeddings 1792-dim)")
+
+    # Start training queue worker
+    from app.services import training_queue as tq
+    worker_task = asyncio.create_task(tq.worker())
+    logger.info("✅ Training queue worker started")
 
     # Ensure upload directory exists
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
@@ -69,6 +74,11 @@ async def lifespan(app: FastAPI):
     logger.info("✅ automaticCHECK Backend Ready!")
     yield
     # Shutdown
+    worker_task.cancel()
+    try:
+        await worker_task
+    except asyncio.CancelledError:
+        pass
     logger.info("🛑 automaticCHECK Backend Shutting Down...")
 
 
@@ -96,6 +106,7 @@ app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads"
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(products.router, prefix="/api/products", tags=["Products"])
 app.include_router(invoices.router, prefix="/api/invoices", tags=["Invoices"])
+app.include_router(stock.router, prefix="/api/stock", tags=["Stock"])
 app.include_router(detection.router, prefix="/ws", tags=["Detection"])
 
 

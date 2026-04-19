@@ -9,6 +9,7 @@ from app.database import get_db
 from app.models.product import Product
 from app.models.invoice import Invoice, InvoiceItem
 from app.models.security_log import SecurityLog
+from app.models.stock import StockMovement
 from app.schemas.invoice import InvoiceCreate, InvoiceResponse, InvoiceItemResponse, InvoiceListResponse, PaymentUpdate
 from app.services.pdf_service import generate_receipt_pdf
 from app.config import settings
@@ -55,7 +56,7 @@ async def create_invoice(invoice_data: InvoiceCreate, db: AsyncSession = Depends
     db.add(invoice)
     await db.flush()
 
-    # Create invoice items
+    # Create invoice items + decrement stock
     for item_data in invoice_items:
         db_item = InvoiceItem(
             invoice_id=invoice.id,
@@ -64,6 +65,21 @@ async def create_invoice(invoice_data: InvoiceCreate, db: AsyncSession = Depends
             unit_price=item_data["unit_price"]
         )
         db.add(db_item)
+
+        # Decrement stock and record movement
+        result = await db.execute(select(Product).where(Product.id == item_data["product_id"]))
+        product = result.scalar_one_or_none()
+        if product:
+            new_stock = max(0, product.stock_quantity - item_data["quantity"])
+            product.stock_quantity = new_stock
+            db.add(StockMovement(
+                product_id=item_data["product_id"],
+                movement_type="vente",
+                quantity_change=-item_data["quantity"],
+                quantity_after=new_stock,
+                reference_id=str(invoice.id),
+                note=f"Vente — facture {str(invoice.id)[:8]}",
+            ))
 
     await db.commit()
     await db.refresh(invoice)

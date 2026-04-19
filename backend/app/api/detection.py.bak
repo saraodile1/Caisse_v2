@@ -1,0 +1,213 @@
+"""
+WebSocket endpoint — détection en temps réel par similarité d'embeddings.
+
+Flux :
+  1. Frame base64 reçue du frontend.
+  2. EfficientNet-B4 extrait 5 embeddings (crop central + 4 quarts).
+  3. Recherche cosinus dans pgvector sur product_embeddings (HNSW).
+  4. Vote majoritaire sur les 5 embeddings → produit le plus similaire.
+  5. Si similarité moyenne >= seuil → produit identifié.
+  6. Retourne frame annotée + panier courant.
+
+Aucun modèle YOLO ou ResNet pré-entraîné n'est utilisé.
+Toute la connaissance vient des photos uploadées par l'admin.
+"""
+
+import base64
+import json
+import logging
+import asyncio
+
+import cv2
+import numpy as np
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import async_session
+from app.models.product import Product, ProductEmbedding
+from app.services.ai_service import ai_service, SIMILARITY_THRESHOLD
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+async def find_best_product(embeddings: list, db: AsyncSession):
+    """
+    Vote majoritaire : pour chaque embedding, cherche le produit le plus proche via pgvector.
+    Retourne le produit dont le score cosinus moyen est le plus élévé, si >= SIMILARITY_THRESHOLD.
+    """
+    if not embeddings:
+        return None
+
+    # Vérifier qu'il y a des embeddings en base
+    count_res = await db.execute(select(ProductEmbedding).limit(1))
+    if count_res.scalar_one_or_none() is None:
+        return None
+
+    votes = {}  # product_id -> [scores]
+
+    for emb in embeddings:
+        vec_str = "[" + ",".join(f"{v:.8f}" for v in emb) + "]"
+
+        sql = text("""
+            SELECT pe.product_id::text,
+                   1 - (pe.embedding <=> :vec ::vector) AS similarity
+            FROM product_embeddings pe
+            ORDER BY pe.embedding <=> :vec ::vector
+            LIMIT 1
+        """)
+        result = await db.execute(sql, {"vec": vec_str})
+        row = result.fetchone()
+        if row:
+            pid, sim = row
+            votes.setdefault(pid, []).append(float(sim))
+
+    if not votes:
+        return None
+
+    best_pid = max(votes, key=lambda pid: sum(votes[pid]) / len(votes[pid]))
+    best_score = sum(votes[best_pid]) / len(votes[best_pid])
+
+    if best_score < SIMILARITY_THRESHOLD:
+        return None
+
+    result = await db.execute(select(Product).where(Product.id == best_pid))
+    product = result.scalar_one_or_none()
+    if not product:
+        return None
+
+    return {
+        "product_id": str(product.id),
+        "product_name": product.name,
+        "price": float(product.price),
+        "similarity": best_score,
+    }
+
+
+async def process_frame(image: np.ndarray) -> dict:
+    """
+    Traite une frame webcam :
+      1. Extrait 5 embeddings (multi-crop).
+      2. Vote pgvector pour trouver le meilleur produit.
+      3. Annote la frame et construit le panier (1 produit max par frame).
+    """
+    loop = asyncio.get_running_loop()
+
+    embeddings = await loop.run_in_executor(
+        None, ai_service.extract_multi_crop_embeddings, image
+    )
+
+    async with async_session() as db:
+        match = await find_best_product(embeddings, db)
+
+    identified = match is not None
+    product_name = match["product_name"] if identified else "Inconnu"
+    similarity = match["similarity"] if identified else 0.0
+    price = match["price"] if identified else 0.0
+
+    annotated = await loop.run_in_executor(
+        None, ai_service.annotate_frame, image,
+        product_name, similarity, price, identified
+    )
+    _, buffer = cv2.imencode('.jpg', annotated, [cv2.IMWRITE_JPEG_QUALITY, 80])
+
+    cart = {}
+    detections = []
+    if identified:
+        cart[match["product_id"]] = {
+            "product_id": match["product_id"],
+            "product_name": match["product_name"],
+            "price": match["price"],
+            "quantity": 1,
+        }
+        detections = [{
+            "product_id": match["product_id"],
+            "product_name": match["product_name"],
+            "price": match["price"],
+            "similarity": match["similarity"],
+        }]
+    else:
+        detections = [{
+            "product_id": None,
+            "product_name": "Inconnu",
+            "price": 0,
+            "similarity": similarity,
+        }]
+
+    return {
+        "detections": detections,
+        "cart": cart,
+        "annotated_frame": base64.b64encode(buffer).decode(),
+    }
+
+
+@router.websocket("/detection")
+async def detection_websocket(websocket: WebSocket):
+    await websocket.accept()
+    logger.info("WebSocket connecté (détection par embeddings EfficientNet-B4)")
+
+    latest_frame = None
+    processing = False
+    frame_lock = asyncio.Lock()
+
+    async def process_latest():
+        nonlocal latest_frame, processing
+        while True:
+            frame_to_process = None
+            async with frame_lock:
+                if latest_frame is not None and not processing:
+                    frame_to_process = latest_frame
+                    latest_frame = None
+                    processing = True
+
+            if frame_to_process is None:
+                await asyncio.sleep(0.05)
+                continue
+
+            try:
+                result = await process_frame(frame_to_process)
+                await websocket.send_json(result)
+            except Exception as e:
+                logger.error(f"Erreur traitement frame : {e}")
+                try:
+                    await websocket.send_json({"error": str(e)})
+                except Exception:
+                    return
+            finally:
+                async with frame_lock:
+                    processing = False
+
+    processor_task = asyncio.create_task(process_latest())
+
+    try:
+        while True:
+            data = await websocket.receive_text()
+            message = json.loads(data)
+
+            if message.get("type") == "frame":
+                frame_data = message["data"]
+                if "," in frame_data:
+                    frame_data = frame_data.split(",")[1]
+                img_bytes = base64.b64decode(frame_data)
+                nparr = np.frombuffer(img_bytes, np.uint8)
+                image = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+                if image is None:
+                    await websocket.send_json({"error": "Image décodage échoué"})
+                    continue
+                async with frame_lock:
+                    latest_frame = image
+
+            elif message.get("type") == "ping":
+                await websocket.send_json({"type": "pong"})
+
+    except WebSocketDisconnect:
+        logger.info("WebSocket déconnecté")
+    except Exception as e:
+        logger.error(f"Erreur WebSocket : {e}")
+    finally:
+        processor_task.cancel()
+        try:
+            await websocket.close()
+        except Exception:
+            pass

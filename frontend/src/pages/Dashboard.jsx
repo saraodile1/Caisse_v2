@@ -1,25 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { healthCheck, getProducts, getInvoices } from '../services/api';
+import { healthCheck, getProducts, getInvoices, getLowStockAlerts } from '../services/api';
 
 const Dashboard = () => {
-  const [stats, setStats] = useState({ products: 0, invoices: 0, status: 'loading' });
+  const [stats, setStats] = useState({ products: 0, invoices: 0, status: 'loading', lowStock: 0, outOfStock: 0 });
 
   useEffect(() => {
     const loadStats = async () => {
       try {
-        const [healthRes, productsRes, invoicesRes] = await Promise.all([
+        const [healthRes, productsRes, invoicesRes, alertsRes] = await Promise.all([
           healthCheck().catch(() => ({ data: { status: 'offline' } })),
           getProducts(0, 1).catch(() => ({ data: { total: 0 } })),
           getInvoices(0, 1).catch(() => ({ data: { total: 0 } })),
+          getLowStockAlerts().catch(() => ({ data: { products: [] } })),
         ]);
+        const alerts = alertsRes.data.products || [];
         setStats({
           status: healthRes.data.status === 'healthy' ? 'online' : 'offline',
           products: productsRes.data.total || 0,
           invoices: invoicesRes.data.total || 0,
+          lowStock: alerts.filter(p => !p.out_of_stock).length,
+          outOfStock: alerts.filter(p => p.out_of_stock).length,
         });
       } catch {
-        setStats({ products: 0, invoices: 0, status: 'offline' });
+        setStats({ products: 0, invoices: 0, status: 'offline', lowStock: 0, outOfStock: 0 });
       }
     };
     loadStats();
@@ -55,7 +59,7 @@ const Dashboard = () => {
 
       {/* Stats */}
       <div className="max-w-7xl mx-auto px-4 -mt-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
           <div className="card flex items-center gap-4">
             <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center ${
               stats.status === 'online' ? 'bg-primary/10' : 'bg-red-100'
@@ -75,7 +79,7 @@ const Dashboard = () => {
               <i className="fa-solid fa-box text-xl text-blue-500"></i>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Produits Enregistrés</p>
+              <p className="text-sm text-gray-500">Produits</p>
               <p className="text-base sm:text-lg font-bold text-gray-800">{stats.products}</p>
             </div>
           </div>
@@ -85,10 +89,34 @@ const Dashboard = () => {
               <i className="fa-solid fa-file-invoice text-xl text-amber-500"></i>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Factures Générées</p>
+              <p className="text-sm text-gray-500">Factures</p>
               <p className="text-base sm:text-lg font-bold text-gray-800">{stats.invoices}</p>
             </div>
           </div>
+
+          <Link to="/admin/stock" className="card flex items-center gap-4 hover:border-red-300 transition-colors">
+            <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center ${
+              stats.outOfStock > 0 ? 'bg-red-100' : stats.lowStock > 0 ? 'bg-amber-50' : 'bg-green-50'
+            }`}>
+              <i className={`fa-solid fa-warehouse text-xl ${
+                stats.outOfStock > 0 ? 'text-red-500' : stats.lowStock > 0 ? 'text-amber-500' : 'text-green-500'
+              }`}></i>
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Alertes Stock</p>
+              {stats.outOfStock > 0 ? (
+                <p className="text-base sm:text-lg font-bold text-red-600">
+                  {stats.outOfStock} épuisé{stats.outOfStock > 1 ? 's' : ''}
+                </p>
+              ) : stats.lowStock > 0 ? (
+                <p className="text-base sm:text-lg font-bold text-amber-600">
+                  {stats.lowStock} faible{stats.lowStock > 1 ? 's' : ''}
+                </p>
+              ) : (
+                <p className="text-base sm:text-lg font-bold text-green-600">Tout OK</p>
+              )}
+            </div>
+          </Link>
         </div>
       </div>
 

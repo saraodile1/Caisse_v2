@@ -19,6 +19,7 @@ class Product(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     embeddings = relationship("ProductEmbedding", back_populates="product", cascade="all, delete-orphan")
+    stock_movements = relationship("StockMovement", back_populates="product", cascade="all, delete-orphan")
 
 
 class ProductEmbedding(Base):
@@ -26,7 +27,7 @@ class ProductEmbedding(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     product_id = Column(UUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"))
-    embedding = Column(Vector(512))
+    embedding = Column(Vector(1792))
     image_path = Column(String(500))
     view_angle = Column(String(50))
     created_at = Column(DateTime, default=datetime.utcnow)

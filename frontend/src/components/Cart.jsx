@@ -1,6 +1,6 @@
 import React from 'react';
 
-const Cart = ({ cart, onClearCart }) => {
+const Cart = ({ cart, onClearCart, onQuantityChange, onRemoveItem }) => {
   const cartItems = Object.values(cart);
   const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const tax = subtotal * 0.18;
@@ -41,15 +41,38 @@ const Cart = ({ cart, onClearCart }) => {
           cartItems.map((item) => (
             <div
               key={item.product_id}
-              className="flex items-center justify-between p-3 bg-surface-light rounded-xl border border-surface-border animate-fade-in"
+              className="p-2.5 bg-surface-light rounded-xl border border-surface-border animate-fade-in"
             >
-              <div className="flex-1">
-                <p className="font-semibold text-gray-800 text-sm">{item.product_name}</p>
-                <p className="text-xs text-gray-500">
-                  {item.price.toFixed(0)} FCFA × {item.quantity}
-                </p>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-800 text-sm truncate">{item.product_name}</p>
+                  <p className="text-xs text-gray-500">{item.price.toFixed(0)} FCFA / unité</p>
+                </div>
+                <button
+                  onClick={() => onRemoveItem(item.product_id)}
+                  className="text-gray-300 hover:text-red-500 transition-colors flex-shrink-0 mt-0.5"
+                  title="Retirer"
+                >
+                  <i className="fa-solid fa-xmark text-sm"></i>
+                </button>
               </div>
-              <div className="text-right">
+              <div className="flex items-center justify-between mt-2">
+                {/* Qty controls */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => onQuantityChange(item.product_id, -1)}
+                    className="w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-700 font-bold text-sm leading-none transition-colors"
+                  >
+                    −
+                  </button>
+                  <span className="w-5 text-center font-bold text-gray-800 text-sm">{item.quantity}</span>
+                  <button
+                    onClick={() => onQuantityChange(item.product_id, +1)}
+                    className="w-6 h-6 rounded-full bg-primary/20 hover:bg-primary/30 flex items-center justify-center text-primary font-bold text-sm leading-none transition-colors"
+                  >
+                    +
+                  </button>
+                </div>
                 <p className="font-bold text-primary text-sm">
                   {(item.price * item.quantity).toFixed(0)} FCFA
                 </p>

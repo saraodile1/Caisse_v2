@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE TABLE IF NOT EXISTS product_embeddings (
     id SERIAL PRIMARY KEY,
     product_id UUID REFERENCES products(id) ON DELETE CASCADE,
-    embedding vector(512),
+    embedding vector(1792),
     image_path VARCHAR(500),
     view_angle VARCHAR(50),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -77,6 +77,22 @@ CREATE TABLE IF NOT EXISTS security_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Index HNSW pour recherche vectorielle rapide
 CREATE INDEX IF NOT EXISTS idx_product_embeddings_hnsw
 ON product_embeddings USING hnsw (embedding vector_cosine_ops);
+
+-- =============================================
+-- Table: stock_movements (Mouvements de stock)
+-- =============================================
+CREATE TABLE IF NOT EXISTS stock_movements (
+    id SERIAL PRIMARY KEY,
+    product_id UUID REFERENCES products(id) ON DELETE CASCADE NOT NULL,
+    movement_type VARCHAR(50) NOT NULL,  -- vente | ajustement | reapprovisionnement
+    quantity_change INTEGER NOT NULL,    -- negatif = sortie, positif = entree
+    quantity_after INTEGER NOT NULL,     -- stock apres le mouvement
+    reference_id VARCHAR(255),           -- invoice_id pour les ventes
+    note TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_stock_movements_product
+ON stock_movements (product_id, created_at DESC);

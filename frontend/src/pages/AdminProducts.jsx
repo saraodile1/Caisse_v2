@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { getProducts, deleteProduct } from '../services/api';
+import { getProducts, deleteProduct, getTrainingQueue } from '../services/api';
 import toast from 'react-hot-toast';
 
 const AdminProducts = () => {
   const [products, setProducts] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  // product_id -> latest training job { status, job_id, message, error }
+  const [trainingJobs, setTrainingJobs] = useState({});
 
   const loadProducts = async () => {
     try {
@@ -20,9 +22,26 @@ const AdminProducts = () => {
     }
   };
 
+  const pollQueue = useCallback(async () => {
+    try {
+      const res = await getTrainingQueue();
+      const jobs = {};
+      for (const job of (res.data.jobs || [])) {
+        const pid = job.product_id;
+        if (!jobs[pid] || job.created_at > jobs[pid].created_at) {
+          jobs[pid] = job;
+        }
+      }
+      setTrainingJobs(jobs);
+    } catch { /* silently ignore */ }
+  }, []);
+
   useEffect(() => {
     loadProducts();
-  }, []);
+    pollQueue();
+    const interval = setInterval(pollQueue, 3000);
+    return () => clearInterval(interval);
+  }, [pollQueue]);
 
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Supprimer "${name}" ? Cette action est irréversible.`)) return;
@@ -72,7 +91,13 @@ const AdminProducts = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {products.map((product) => (
+            {products.map((product) => {
+              const job = trainingJobs[product.id];
+              const isQueued  = job?.status === 'queued';
+              const isRunning = job?.status === 'running';
+              const isDone    = job?.status === 'done';
+              const isError   = job?.status === 'error';
+              return (
               <div key={product.id} className="card group hover:border-primary/30">
                 {/* Product Image */}
                 <div className="h-32 sm:h-40 bg-surface rounded-xl mb-4 overflow-hidden flex items-center justify-center">
@@ -99,28 +124,33 @@ const AdminProducts = () => {
                 </div>
 
                 {/* Stats */}
-                <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 mb-4">
+                <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 mb-3">
                   <span><i className="fa-solid fa-chart-bar mr-1"></i>Stock: {product.stock_quantity}</span>
                   <span className={product.embedding_count > 0 ? 'text-primary' : 'text-amber-500'}>
-                    <i className="fa-solid fa-brain mr-1"></i>{product.embedding_count}/5 embeddings
+                    <i className="fa-solid fa-brain mr-1"></i>{product.embedding_count} embeddings
                   </span>
                 </div>
 
-                {/* Training Status */}
-                <div className="mb-4">
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="text-gray-500">Apprentissage</span>
-                    <span className="font-medium">{Math.min(product.embedding_count, 5)}/5</span>
+                {/* Training status badge */}
+                {(isQueued || isRunning || isDone || isError) && (
+                  <div className={`text-xs px-3 py-1.5 rounded-lg mb-3 flex items-center gap-2 ${
+                    isQueued  ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+                    isRunning ? 'bg-blue-50 text-blue-700 border border-blue-200' :
+                    isDone    ? 'bg-green-50 text-green-700 border border-green-200' :
+                                'bg-red-50 text-red-700 border border-red-200'
+                  }`}>
+                    {isRunning && <span className="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin inline-block"></span>}
+                    {isQueued  && <i className="fa-solid fa-clock"></i>}
+                    {isDone    && <i className="fa-solid fa-check-circle"></i>}
+                    {isError   && <i className="fa-solid fa-triangle-exclamation"></i>}
+                    <span>
+                      {isQueued  && 'En attente d\'entraînement…'}
+                      {isRunning && 'Entraînement en cours…'}
+                      {isDone    && (job.message || 'Entraînement terminé')}
+                      {isError   && `Erreur : ${job.error || 'inconnue'}`}
+                    </span>
                   </div>
-                  <div className="w-full bg-surface rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full transition-all ${
-                        product.embedding_count >= 5 ? 'bg-primary' : product.embedding_count > 0 ? 'bg-amber-400' : 'bg-gray-300'
-                      }`}
-                      style={{ width: `${Math.min((product.embedding_count / 5) * 100, 100)}%` }}
-                    ></div>
-                  </div>
-                </div>
+                )}
 
                 {/* Actions */}
                 <div className="flex gap-2">
@@ -144,7 +174,8 @@ const AdminProducts = () => {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

@@ -45,9 +45,10 @@ export const getProduct = (id) => api.get(`/products/${id}`);
 export const createProduct = (data) => api.post('/products/', data);
 export const updateProduct = (id, data) => api.put(`/products/${id}`, data);
 export const deleteProduct = (id) => api.delete(`/products/${id}`);
-export const trainProduct = (id, formData) =>
-  api.post(`/products/${id}/train`, formData, {
+export const trainProduct = (id, formData, forceRetrain = false) =>
+  api.post(`/products/${id}/train?force_retrain=${forceRetrain}`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000, // 2 min — l'extraction EfficientNet-B4 prend plus de temps
   });
 export const getProductEmbeddings = (id) => api.get(`/products/${id}/embeddings`);
 
@@ -60,6 +61,15 @@ export const getInvoicePdf = (id) => `/api/invoices/${id}/pdf`;
 
 // Health
 export const healthCheck = () => api.get('/health');
+
+// Stock management
+export const listStock = () => api.get('/stock/');
+export const getLowStockAlerts = () => api.get('/stock/alerts');
+export const getStockHistory = (productId) => api.get(`/stock/${productId}/history`);
+export const adjustStock = (productId, data) => api.post(`/stock/${productId}/adjust`, data);
+
+// Training queue
+export const getTrainingQueue = () => api.get('/products/training-queue');
 
 // WebSocket URL - connects through Vite proxy to backend
 export const getWsUrl = () => {

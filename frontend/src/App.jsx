@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import AdminProducts from './pages/AdminProducts';
 import AddProduct from './pages/AddProduct';
 import InvoiceHistory from './pages/InvoiceHistory';
+import StockManagement from './pages/StockManagement';
 
 function AppLayout() {
   const location = useLocation();
@@ -43,6 +44,9 @@ function AppLayout() {
         } />
         <Route path="/admin/add-product" element={
           <ProtectedRoute><AddProduct /></ProtectedRoute>
+        } />
+        <Route path="/admin/stock" element={
+          <ProtectedRoute><StockManagement /></ProtectedRoute>
         } />
       </Routes>
     </div>

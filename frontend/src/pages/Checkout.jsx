@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import CameraFeed from '../components/CameraFeed';
 import Cart from '../components/Cart';
 import InvoicePreview from '../components/InvoicePreview';
@@ -13,18 +13,112 @@ const Checkout = () => {
   const [generating, setGenerating] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('especes');
 
+  // ── Panier miroir caméra ─────────────────────────────────────────────── //
+  const detectionTracking = useRef({}); // { pid: {frames, added, absenceFrames, manuallyRemoved} }
+  const frameNum = useRef(0);
+  const CONFIRM_FRAMES = 1;   // ajout immédiat dès la 1ère détection
+  const GONE_FRAMES    = 6;   // ~3s d'absence → retrait du panier (re-send 400ms × 6)
+
   const handleDetections = useCallback((newDetections) => {
+    frameNum.current++;
     setDetections(newDetections);
+
+    const currentIds = new Set(
+      newDetections.filter(d => d.product_id).map(d => d.product_id)
+    );
+    const tracking = detectionTracking.current;
+
+    // ─ Produits absents : incrémenter compteur, supprimer si trop long ─ //
+    for (const [pid, state] of Object.entries(tracking)) {
+      if (!currentIds.has(pid)) {
+        state.absenceFrames = (state.absenceFrames || 0) + 1;
+        if (state.absenceFrames >= GONE_FRAMES) {
+          const wasAdded = state.added;
+          delete tracking[pid]; // effacer → peut être re-détecté après retour
+          if (wasAdded) {
+            setCart(prev => {
+              const u = { ...prev };
+              delete u[pid];
+              return u;
+            });
+          }
+        }
+      } else {
+        state.absenceFrames = 0;
+        // Ne pas remettre manuallyRemoved ici :
+        // il faut que l'article quitte le cadre (tracking supprimé) pour être ré-activé
+      }
+    }
+
+    // ─ Produits visibles : confirmer + définir quantité = count backend ─ //
+    for (const det of newDetections) {
+      if (!det.product_id) continue;
+      const pid = det.product_id;
+      const count = det.count || 1;
+
+      if (!tracking[pid]) {
+        tracking[pid] = { frames: 1, added: false, absenceFrames: 0, manuallyRemoved: false };
+      } else {
+        tracking[pid].frames++;
+      }
+
+      const s = tracking[pid];
+      if (s.manuallyRemoved) continue; // retiré manuellement, ignorer jusqu'au retour
+
+      if (s.frames >= CONFIRM_FRAMES) {
+        s.added = true;
+        setCart(prev => {
+          const existing = prev[pid];
+          // Ne pas écraser si l'utilisateur a ajusté manuellement la quantité
+          if (existing?.manuallyAdjusted) return prev;
+          return {
+            ...prev,
+            [pid]: {
+              product_id:   pid,
+              product_name: det.product_name,
+              price:        det.price,
+              quantity:     count,
+              manuallyAdjusted: false,
+            },
+          };
+        });
+      }
+    }
   }, []);
 
-  const handleCartUpdate = useCallback((newCart) => {
-    setCart(newCart);
+  const handleQuantityChange = useCallback((pid, delta) => {
+    setCart(prev => {
+      const item = prev[pid];
+      if (!item) return prev;
+      const newQty = item.quantity + delta;
+      if (newQty <= 0) {
+        const updated = { ...prev };
+        delete updated[pid];
+        return updated;
+      }
+      return { ...prev, [pid]: { ...item, quantity: newQty, manuallyAdjusted: true } };
+    });
+  }, []);
+
+  const handleRemoveItem = useCallback((pid) => {
+    setCart(prev => {
+      const updated = { ...prev };
+      delete updated[pid];
+      return updated;
+    });
+    // Marquer comme retiré manuellement — l'article doit sortir du cadre pour être ré-ajouté
+    if (detectionTracking.current[pid]) {
+      detectionTracking.current[pid].manuallyRemoved = true;
+      detectionTracking.current[pid].added = false;
+    }
   }, []);
 
   const handleClearCart = () => {
     setCart({});
     setDetections([]);
     setInvoice(null);
+    detectionTracking.current = {};
+    frameNum.current = 0;
   };
 
   const handleGenerateInvoice = async () => {
@@ -94,8 +188,8 @@ const Checkout = () => {
               onChange={(e) => setPaymentMethod(e.target.value)}
               className="input-field !w-auto !py-2 text-sm"
             >
-              <option value="especes"><i className="fa-solid fa-money-bill"></i> Espèces</option>
-              <option value="carte"><i className="fa-solid fa-credit-card"></i> Carte</option>
+              <option value="especes">💵 Espèces</option>
+              <option value="carte">💳 Carte</option>
             </select>
           </div>
         </div>
@@ -110,7 +204,6 @@ const Checkout = () => {
               </h2>
               <CameraFeed
                 onDetections={handleDetections}
-                onCartUpdate={handleCartUpdate}
                 isActive={isActive}
                 setIsActive={setIsActive}
               />
@@ -120,7 +213,12 @@ const Checkout = () => {
           {/* Cart */}
           <div className="lg:col-span-3">
             <div className="card h-full">
-              <Cart cart={cart} onClearCart={handleClearCart} />
+              <Cart
+                cart={cart}
+                onClearCart={handleClearCart}
+                onQuantityChange={handleQuantityChange}
+                onRemoveItem={handleRemoveItem}
+              />
 
               {/* Action buttons */}
               <div className="mt-4 space-y-2">

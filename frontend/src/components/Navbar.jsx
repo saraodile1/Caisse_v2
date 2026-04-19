@@ -21,6 +21,7 @@ const Navbar = () => {
   const adminLinks = [
     { path: '/admin/products', label: 'Produits', icon: 'fa-solid fa-box' },
     { path: '/admin/add-product', label: 'Ajouter', icon: 'fa-solid fa-plus' },
+    { path: '/admin/stock', label: 'Stock', icon: 'fa-solid fa-warehouse' },
     { path: '/invoices', label: 'Factures', icon: 'fa-solid fa-file-invoice' },
   ];
 
